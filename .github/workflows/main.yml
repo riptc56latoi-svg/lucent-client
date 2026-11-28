@@ -15,17 +15,37 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Java 21
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
 
-      - name: Setup Gradle 9.2.1
+      - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.2.1'
 
-      - name: Build LucentVisual
-        run: gradle -p project/LucentVisual build
-        
+      - name: Extract ZIP
+        run: |
+          mkdir -p project
+          unzip -o "LucentVisual-1.21.11-Fabric-Source-with-build.zip" -d project
+          find project -maxdepth 4 -type f \( -name build.gradle -o -name build.gradle.kts \)
+
+      - name: Build
+        run: |
+          BUILD_FILE=$(find project -type f \( -name build.gradle -o -name build.gradle.kts \) | head -n 1)
+          if [ -z "$BUILD_FILE" ]; then
+            echo "Khong tim thay file Gradle!"
+            exit 1
+          fi
+          cd "$(dirname "$BUILD_FILE")"
+          gradle build --no-daemon
+
+      - name: Upload JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: LucentVisual-JAR
+          path: project/**/build/libs/*.jar
+          if-no-files-found: error
+          
